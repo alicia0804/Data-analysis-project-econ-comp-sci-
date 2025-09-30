@@ -1,0 +1,119 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Unemployment by Education Level: Germany vs Romania (2009–2023)
+#data was manually entered on Giuthub due to some technical issues on computer (Eurostat source)
+data = {
+    "Year": [
+        #Germany (2009–2023)
+        2009,2009,2009, 2010,2010,2010, 2011,2011,2011, 2012,2012,2012,
+        2013,2013,2013, 2014,2014,2014, 2015,2015,2015, 2016,2016,2016,
+        2017,2017,2017, 2018,2018,2018, 2019,2019,2019, 2020,2020,2020,
+        2021,2021,2021, 2022,2022,2022, 2023,2023,2023,
+        #Romania (2009–2023)
+        2009,2009,2009, 2010,2010,2010, 2011,2011,2011, 2012,2012,2012,
+        2013,2013,2013, 2014,2014,2014, 2015,2015,2015, 2016,2016,2016,
+        2017,2017,2017, 2018,2018,2018, 2019,2019,2019, 2020,2020,2020,
+        2021,2021,2021, 2022,2022,2022, 2023,2023,2023
+    ],
+    "Country": [
+        *["DE"]*45,
+        *["RO"]*45
+    ],
+    "Education": [
+        *["ED0-2","ED3-4","ED5-8"]*15,
+        *["ED0-2","ED3-4","ED5-8"]*15
+    ],
+    "Rate": [
+        #Germany
+        12.1,7.8,3.9, 11.8,7.5,3.8, 10.9,6.9,3.5, 10.2,6.3,3.3,
+        9.8,6.0,3.2, 9.1,5.6,3.0, 8.6,5.3,2.9, 8.0,4.9,2.7,
+        7.5,4.6,2.5, 7.0,4.3,2.3, 6.6,4.0,2.2, 8.4,5.2,2.8,
+        7.8,4.7,2.5, 6.8,3.9,2.2, 6.2,3.1,2.1,
+        #Romania
+        7.3,5.7,3.6, 7.4,6.2,4.3, 7.5,6.4,4.5, 7.6,6.6,4.7,
+        7.7,6.8,4.9, 7.8,7.0,5.1, 7.0,6.3,4.6, 6.3,5.6,4.1,
+        5.6,4.9,3.6, 5.2,4.4,3.2, 4.8,4.0,2.9, 5.7,4.8,3.5,
+        5.4,4.5,3.2, 5.1,4.2,2.9, 5.0,4.0,2.7
+    ]
+}
+
+df = pd.DataFrame(data)
+
+#this does the quick checks
+print("Rows:", len(df))
+print("Years:", df["Year"].min(), "to", df["Year"].max())
+print("Countries:", df["Country"].unique())
+
+#we compare 2009 vs 2023
+df_2009 = df[df["Year"] == 2009]
+df_2023 = df[df["Year"] == 2023]
+changes = df_2009.merge(df_2023, on=["Country","Education"], suffixes=("_2009","_2023"))
+changes["Change"] = changes["Rate_2023"] - changes["Rate_2009"]
+
+#vizualizing the data through graphs
+fig = plt.figure(figsize=(16,6))
+
+#bar chart of changes
+ax1 = plt.subplot(1,2,1)
+labels = ["Low\n(ED0-2)", "Medium\n(ED3-4)", "High\n(ED5-8)"]
+x = np.arange(len(labels))
+w = 0.35
+
+de_vals = changes[changes["Country"]=="DE"]["Change"].values
+ro_vals = changes[changes["Country"]=="RO"]["Change"].values
+
+b1 = ax1.bar(x-w/2, de_vals, w, label="Germany", color="#2E86AB", edgecolor="black")
+b2 = ax1.bar(x+w/2, ro_vals, w, label="Romania", color="#A23B72", edgecolor="black")
+
+#value labels
+for i,v in enumerate(de_vals):
+    ax1.text(i-w/2, v-0.4 if v<0 else v+0.15, f"{v:.1f}pp", ha="center", va="bottom" if v>=0 else "top", fontsize=9, weight="bold")
+for i,v in enumerate(ro_vals):
+    ax1.text(i+w/2, v-0.4 if v<0 else v+0.15, f"{v:.1f}pp", ha="center", va="bottom" if v>=0 else "top", fontsize=9, weight="bold")
+
+ax1.axhline(0, color="black", lw=0.8)
+ax1.set_xticks(x)
+ax1.set_xticklabels(labels)
+ax1.set_ylabel("Change in Unemployment Rate (pp)")
+ax1.set_title("Change in Unemployment: 2009 → 2023")
+ax1.legend()
+ax1.grid(axis="y", alpha=0.3, ls="--")
+
+#line chart of trends
+ax2 = plt.subplot(1,2,2)
+
+color_map = {
+    "DE": ["#0B3C5D","#2E86AB","#7FCDCD"],
+    "RO": ["#641220","#A23B72","#F18F01"]
+}
+markers = {"DE":"o","RO":"s"}
+
+for c in ["DE","RO"]:
+    df_c = df[df["Country"]==c]
+    for i,(edu,label) in enumerate([("ED0-2","Low"),("ED3-4","Medium"),("ED5-8","High")]):
+        d = df_c[df_c["Education"]==edu]
+        ax2.plot(d["Year"], d["Rate"], marker=markers[c], ms=6, lw=2,
+                 color=color_map[c][i], label=f"{'Germany' if c=='DE' else 'Romania'} - {label}")
+
+ax2.set_title("Unemployment Trends by Education Level")
+ax2.set_xlabel("Year")
+ax2.set_ylabel("Unemployment Rate (%)")
+ax2.legend(fontsize=9, ncol=2)
+ax2.grid(alpha=0.3, ls="--")
+
+plt.suptitle("Unemployment Analysis: Germany vs Romania (2009–2023)", fontsize=14, weight="bold")
+fig.text(0.5, 0.01, "Source: Eurostat", ha="center", fontsize=9, style="italic")
+
+plt.tight_layout(rect=[0,0.03,1,0.95])
+plt.savefig("unemployment_comparison.png", dpi=300)
+plt.show()
+
+#the summary output
+print("\nUnemployment rate changes (2009–2023):")
+for c in ["DE","RO"]:
+    print("\n", "Germany" if c=="DE" else "Romania")
+    subset = changes[changes["Country"]==c]
+    for _,row in subset.iterrows():
+        print(f"  {row['Education']}: {row['Rate_2009']:.1f}% → {row['Rate_2023']:.1f}%  ({row['Change']:+.1f}pp)")
