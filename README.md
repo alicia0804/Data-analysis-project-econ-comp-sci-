@@ -1,4 +1,4 @@
-#Unemployment Rates in Romania and Germany (A Beginner’s Data Analysis Project)#
+Unemployment Rates in Romania and Germany (A Beginner’s Data Analysis Project)
 
 This is my first data analysis project, created with the goal of learning how to extract, clean, and analyze data while gaining some research experience.
 I have a passion for economics and am pursuing it as a minor at university.
